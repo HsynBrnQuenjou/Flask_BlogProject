@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card custom-card">
+                <div class="card-header bg-white border-0 pt-4 px-4">
+                    <h2 class="fw-bold text-dark"><i class="fas fa-edit me-2 text-warning"></i> Makaleyi Düzenle</h2>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" enctype="multipart/form-data">
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Kapak Fotoğrafı</label>
+
+                            {% if article.image_url %}
+                                <div class="mb-2 text-primary small">
+                                    <i class="fas fa-image me-1"></i> Mevcut Resim: <strong>{{ article.image_url }}</strong>
+                                </div>
+                            {% else %}
+                                <div class="mb-2 text-muted small">
+                                    <i class="fas fa-ban me-1"></i> Şu an resim yok
+                                </div>
+                            {% endif %}
+
+                            <input type="file" name="file" class="form-control"
+                                   style="background-color: #f8f9fa; border: 1px solid #ced4da; color: #000;">
+                            <div class="form-text text-muted small">Yeni bir dosya seçmezseniz mevcut resim korunur.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Başlık</label>
+                            <input type="text" name="title" class="form-control form-control-lg"
+                                   style="background-color: #f8f9fa; border: 1px solid #ced4da; color: #000;"
+                                   value="{{ article.title }}" required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">İçerik</label>
+                            <textarea name="content" class="form-control bg-light border-0" rows="10"
+                                      required style="resize: none;">{{ article.content }}</textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('article_detail', id=article.id) }}" class="btn btn-light text-muted px-4 rounded-pill">İptal</a>
+                            <button type="submit" class="btn btn-warning px-5 rounded-pill shadow-sm text-dark fw-bold">
+                                <i class="fas fa-save me-2"></i> Güncelle
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+    <script>
+        CKEDITOR.config.versionCheck = false;
+        CKEDITOR.replace('content');
+    </script>
+{% endblock %}

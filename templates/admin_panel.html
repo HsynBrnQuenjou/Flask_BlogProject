@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card custom-card shadow-lg border-0">
+            <div class="card-header bg-gradient-primary text-white p-4" style="background: linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%); border-radius: 15px 15px 0 0;">
+                <h2 class="fw-bold mb-0"><i class="fas fa-user-shield me-2"></i> Yönetim Paneli</h2>
+            </div>
+
+            <div class="card-body p-4">
+
+                <h4 class="fw-bold text-secondary mb-3">Onay Bekleyen Yazar Başvuruları</h4>
+                {% if pending_users %}
+                    <div class="table-responsive mb-5">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Kullanıcı</th>
+                                    <th>Rol</th>
+                                    <th>Durum</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in pending_users %}
+                                <tr>
+                                    <td class="fw-bold">{{ user.username }}</td>
+                                    <td>{{ user.role }}</td>
+                                    <td><span class="badge bg-warning text-dark">Bekliyor</span></td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('approve_author', id=user.id) }}" class="btn btn-success btn-sm rounded-pill px-3 me-1">
+                                            <i class="fas fa-check"></i> Onayla
+                                        </a>
+                                        <a href="{{ url_for('reject_author', id=user.id) }}" class="btn btn-danger btn-sm rounded-pill px-3" onclick="return confirm('Bu başvuruyu reddetmek istediğinize emin misiniz? Kullanıcı Okuyucu olacak.');">
+                                            <i class="fas fa-times"></i> Reddet
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-light border text-center mb-5">Bekleyen yazar başvurusu yok.</div>
+                {% endif %}
+
+                <h4 class="fw-bold text-warning mb-3 mt-5">Onay Bekleyen Makaleler</h4>
+                {% if pending_articles %}
+                    <div class="table-responsive mb-5">
+                        <table class="table table-hover align-middle border border-warning">
+                            <thead class="table-warning">
+                                <tr>
+                                    <th>Makale Başlığı</th>
+                                    <th>Yazar</th>
+                                    <th>Son Düzenleme</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for article in pending_articles %}
+                                <tr>
+                                    <td class="fw-bold">{{ article.title }}</td>
+                                    <td>{{ article.author.username }}</td>
+                                    <td>{{ article.updated_date.strftime('%d.%m.%Y %H:%M') }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('article_detail', id=article.id) }}" class="btn btn-outline-dark btn-sm rounded-pill me-1">
+                                            <i class="fas fa-eye"></i> İncele
+                                        </a>
+                                        <a href="{{ url_for('publish_article', id=article.id) }}" class="btn btn-success btn-sm rounded-pill">
+                                            <i class="fas fa-check-double"></i> Onayla ve Yayınla
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-light border text-center mb-5">Onay bekleyen makale yok.</div>
+                {% endif %}
+
+                <h4 class="fw-bold text-danger mb-3 mt-5">Askıya Alınan / Yayından Kaldırılan Makaleler</h4>
+                {% if suspended_articles %}
+                    <div class="table-responsive mb-5">
+                        <table class="table table-hover align-middle border border-danger">
+                            <thead class="table-danger">
+                                <tr>
+                                    <th>Makale Başlığı</th>
+                                    <th>Yazar</th>
+                                    <th>Tarih</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for article in suspended_articles %}
+                                <tr>
+                                    <td class="fw-bold">{{ article.title }}</td>
+                                    <td>{{ article.author.username }}</td>
+                                    <td>{{ article.created_date.strftime('%d.%m.%Y') }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('article_detail', id=article.id) }}" class="btn btn-outline-dark btn-sm rounded-pill me-1">
+                                            <i class="fas fa-eye"></i> İncele
+                                        </a>
+                                        <a href="{{ url_for('publish_article', id=article.id) }}" class="btn btn-success btn-sm rounded-pill">
+                                            <i class="fas fa-check"></i> Yayına Al
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-light border text-center mb-5">Şu an askıda makale yok.</div>
+                {% endif %}
+
+                <h4 class="fw-bold text-secondary mb-3 mt-5">Tüm Kullanıcılar ve Rol Yönetimi</h4>
+
+                <div style="overflow: visible; min-height: 400px;">
+                    <table class="table table-hover align-middle border">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Kullanıcı Adı</th>
+                                <th>Rol</th>
+                                <th>Durum</th>
+                                <th class="text-end" style="width: 280px;">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in all_users %}
+
+                            <tr class="
+                                {% if user.is_banned %}
+                                    table-danger
+                                {% elif user.is_reported and (session['role'] == 'Admin' or user.role not in ['Admin', 'Moderator']) %}
+                                    table-warning border border-warning
+                                {% endif %}
+                            ">
+                                <td class="fw-bold">
+                                    {{ user.username }}
+
+                                    {% if user.is_banned %}
+                                        <i class="fas fa-ban text-danger ms-2"></i>
+                                    {% endif %}
+
+                                    {% if user.is_reported %}
+                                        {% if session['role'] == 'Admin' or user.role not in ['Admin', 'Moderator'] %}
+                                            <span class="badge bg-danger ms-2">
+                                                <i class="fas fa-exclamation-triangle"></i> RAPORLU
+                                            </span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.role == 'Moderator' %}
+                                        <span class="badge bg-info text-dark">Moderatör</span>
+                                    {% elif user.role == 'Author' %}
+                                        {% if not user.is_approved %}
+                                            <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i> Yazar (Onay Bekliyor)</span>
+                                        {% else %}
+                                            <span class="badge bg-primary">Yazar</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-secondary">Okuyucu</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.is_banned %}
+                                        <span class="badge bg-danger">YASAKLI</span>
+                                    {% elif user.is_reported and (session['role'] == 'Admin' or user.role not in ['Admin', 'Moderator']) %}
+                                        <span class="badge bg-warning text-dark">İNCELE</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Aktif</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+
+                                    <div class="btn-group">
+
+                                        {% if user.is_reported and session['role'] == 'Admin' %}
+                                            <a href="{{ url_for('clear_report', id=user.id) }}" class="btn btn-warning btn-sm me-1" title="Raporu Temizle">
+                                                <i class="fas fa-eraser"></i>
+                                            </a>
+                                        {% endif %}
+
+                                        {% if session['role'] == 'Admin' %}
+                                            {% if user.is_banned %}
+                                                <a href="{{ url_for('unban_user', id=user.id) }}" class="btn btn-outline-success btn-sm" title="Ban Kaldır"><i class="fas fa-unlock"></i></a>
+                                            {% else %}
+                                                <a href="{{ url_for('ban_user', id=user.id) }}" class="btn btn-outline-dark btn-sm" title="Banla" onclick="return confirm('Bu kullanıcıyı yasaklamak istiyor musunuz?');"><i class="fas fa-ban"></i></a>
+                                            {% endif %}
+
+                                        {% elif session['role'] == 'Moderator' %}
+                                            {% if user.role in ['Reader', 'Author'] %}
+                                                {% if user.banned_by_admin %}
+                                                    <button class="btn btn-outline-secondary btn-sm" disabled title="Admin Kilitledi"><i class="fas fa-lock"></i></button>
+                                                {% else %}
+                                                    {% if user.is_banned %}
+                                                        <a href="{{ url_for('unban_user', id=user.id) }}" class="btn btn-outline-success btn-sm"><i class="fas fa-unlock"></i></a>
+                                                    {% else %}
+                                                        <a href="{{ url_for('ban_user', id=user.id) }}" class="btn btn-outline-dark btn-sm" onclick="return confirm('Banlamak istediğinize emin misiniz?');"><i class="fas fa-ban"></i></a>
+                                                    {% endif %}
+                                                {% endif %}
+
+                                            {% elif user.role == 'Moderator' %}
+                                                {% if session['user_id']|int != user.id %}
+                                                    <a href="{{ url_for('report_moderator', id=user.id) }}" class="btn btn-outline-warning btn-sm" title="Admine Raporla" onclick="return confirm('Bu moderatörü Admine şikayet etmek istiyor musunuz?');"><i class="fas fa-flag"></i></a>
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endif %}
+
+                                        <div class="btn-group ms-1">
+                                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-display="static">
+                                                Rol
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                {% if user.role != 'Author' %}
+                                                <li><a class="dropdown-item text-primary" href="{{ url_for('change_role', id=user.id, new_role='Author') }}">Yazar Yap</a></li>
+                                                {% endif %}
+
+                                                {% if user.role != 'Reader' %}
+                                                <li><a class="dropdown-item text-secondary" href="{{ url_for('change_role', id=user.id, new_role='Reader') }}">Okuyucu Yap</a></li>
+                                                {% endif %}
+
+                                                <li><hr class="dropdown-divider"></li>
+
+                                                {% if user.role != 'Moderator' %}
+                                                <li><a class="dropdown-item text-info" href="{{ url_for('change_role', id=user.id, new_role='Moderator') }}">Moderatör Yap</a></li>
+                                                {% endif %}
+                                            </ul>
+                                        </div>
+
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

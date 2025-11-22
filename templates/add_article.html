@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card custom-card">
+                <div class="card-header bg-white border-0 pt-4 px-4">
+                    <h2 class="fw-bold text-dark"><i class="fas fa-pen-nib me-2 text-primary"></i> Yeni Makale Yaz</h2>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" enctype="multipart/form-data">
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Kapak Fotoğrafı</label>
+                            <input type="file" name="file" class="form-control"
+                                   style="background-color: #f8f9fa; border: 1px solid #ced4da; color: #000;">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Başlık</label>
+                            <input type="text" name="title" class="form-control form-control-lg"
+                                   style="background-color: #f8f9fa; border: 1px solid #ced4da; color: #000;"
+                                   placeholder="İlgi çekici bir başlık gir..." required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">İçerik</label>
+                            <textarea name="content" class="form-control bg-light border-0" rows="10" required></textarea>
+                        </div>
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('index') }}" class="btn btn-light text-muted px-4 rounded-pill">İptal</a>
+                            <button type="submit" class="btn btn-primary px-5 rounded-pill shadow-sm"><i class="fas fa-paper-plane me-2"></i> Yayınla</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+    <script>
+        // Sürüm uyarısını kapat (Kırmızı kutuyu engeller)
+        CKEDITOR.config.versionCheck = false;
+
+        // 'content' ismindeki textarea'yı bul ve CKEditor'e dönüştür
+        CKEDITOR.replace('content');
+    </script>
+{% endblock %}

@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+    <style>
+        /* Sarı Vurgu */
+        .marker, span[style*="background-color"] {
+            background-color: #ffff00 !important; /* Sarı */
+            color: black !important;
+        }
+
+        /* Editörden gelen diğer stillerin ezilmemesi için */
+        .article-content p {
+            margin-bottom: 1rem;
+        }
+    </style>
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+
+        {% if article.status == 'suspended' %}
+        <div class="alert alert-danger text-center shadow-sm mb-4">
+            <i class="fas fa-exclamation-triangle fa-lg me-2"></i>
+            <strong>DİKKAT:</strong> Bu makale yönetici tarafından askıya alınmıştır ve yayında değildir.
+            {% if session['user_id'] == article.author_id %}
+                <br><small>Lütfen içeriği düzenleyerek tekrar yayına alınız.</small>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="card custom-card shadow-lg mb-5">
+            <div class="card-header bg-white border-0 pt-0 px-0 pb-0 overflow-hidden" style="border-radius: 15px 15px 0 0;">
+                {% if article.image_url %}
+                    <img src="{{ url_for('static', filename='uploads/' + article.image_url) }}" class="w-100" alt="Kapak Fotoğrafı" style="height: 400px; object-fit: cover;">
+                {% endif %}
+                <div class="pt-5 px-5">
+                    <span class="badge bg-primary bg-opacity-10 text-primary mb-3 px-3 py-2 rounded-pill">
+                        <i class="fas fa-hashtag me-1"></i> Blog Yazısı
+                    </span>
+                    <h1 class="fw-bold text-dark display-5 mb-3">{{ article.title }}</h1>
+                    <div class="d-flex justify-content-between align-items-center mt-4 pb-4 border-bottom">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-light rounded-circle p-3 me-3 text-primary">
+                                <i class="fas fa-user-nib fa-lg"></i>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block">Yazar</small>
+                                <span class="fw-bold d-block">{{ article.author.username }}</span>
+                                <small class="text-muted" style="font-size: 0.8rem;">
+                                    <i class="far fa-clock me-1"></i>
+                                    {% if article.updated_date.strftime('%Y%m%d%H%M%S') > article.created_date.strftime('%Y%m%d%H%M%S') %}
+                                        <span class="text-warning">{{ article.updated_date.strftime('%d.%m.%Y %H:%M') }} (Güncellendi)</span>
+                                    {% else %}
+                                        {{ article.created_date.strftime('%d.%m.%Y %H:%M') }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            {% if session.get('user_id') and session.get('user_id')|int == article.author_id|int %}
+                                <a href="{{ url_for('edit_article', id=article.id) }}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                                    <i class="fas fa-edit"></i> Düzenle
+                                </a>
+                                <a href="{{ url_for('delete_article', id=article.id) }}" class="btn btn-outline-danger btn-sm rounded-pill" onclick="return confirm('Silmek istediğinize emin misiniz?');">
+                                    <i class="fas fa-trash-alt"></i> Sil
+                                </a>
+                            {% endif %}
+
+                            {% if session['role'] in ['Admin', 'Moderator'] %}
+                                <div class="vr mx-1"></div>
+                                {% if article.status == 'published' %}
+                                    <a href="{{ url_for('suspend_article', id=article.id) }}" class="btn btn-warning btn-sm rounded-pill fw-bold text-dark" onclick="return confirm('Bu makaleyi askıya almak istiyor musunuz? Yayından kaldırılacak.');">
+                                        <i class="fas fa-ban"></i> Askıya Al
+                                    </a>
+                                {% else %}
+                                    <a href="{{ url_for('publish_article', id=article.id) }}" class="btn btn-success btn-sm rounded-pill fw-bold">
+                                        <i class="fas fa-check"></i> Yayına Al
+                                    </a>
+                                {% endif %}
+
+                                {% if session['user_id']|int != article.author_id|int %}
+                                    <a href="{{ url_for('admin_delete_article', id=article.id) }}" class="btn btn-danger btn-sm rounded-pill" onclick="return confirm('Yönetici olarak bu makaleyi silmek üzeresiniz!');">
+                                        <i class="fas fa-trash"></i> Sil
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body px-5 py-4">
+                <div class="article-content text-secondary" style="font-size: 1.1rem; line-height: 1.8;">
+                    {{ article.content | safe }}
+                </div>
+            </div>
+
+            <div class="card-body border-top px-5 py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    {% if session['user_id'] %}
+                        <a href="{{ url_for('like_article', id=article.id) }}" class="text-decoration-none me-3" style="font-size: 1.2rem;">
+                            {% if is_liked %}
+                                <i class="fas fa-heart text-danger"></i>
+                            {% else %}
+                                <i class="far fa-heart text-muted"></i>
+                            {% endif %}
+                            <span class="text-dark fw-bold ms-1">{{ article.likes|length }}</span>
+                            <span class="text-muted small">Beğeni</span>
+                        </a>
+                    {% else %}
+                        <span class="text-muted" style="font-size: 1.2rem;">
+                            <i class="far fa-heart"></i> {{ article.likes|length }} Beğeni
+                        </span>
+                    {% endif %}
+                </div>
+                <div>
+                    <button class="btn btn-sm btn-light rounded-pill text-muted">
+                        <i class="fas fa-share-alt me-1"></i> Paylaş
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-body bg-light border-top p-5">
+                <h4 class="fw-bold mb-4"><i class="fas fa-comments me-2"></i> Yorumlar ({{ article.comments|length }})</h4>
+
+                {% if session['user_id'] %}
+                <form action="{{ url_for('add_comment', article_id=article.id) }}" method="POST" class="mb-5">
+                    <div class="d-flex align-items-start">
+                        <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-3" style="width: 40px; height: 40px; flex-shrink: 0;">
+                            {{ session['username'][0]|upper }}
+                        </div>
+                        <div class="w-100">
+                            <textarea name="content" class="form-control" rows="3" placeholder="Düşüncelerini paylaş..." required style="color: #333 !important;"></textarea>
+                            <div class="mt-2 text-end">
+                                <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">Yorum Yap</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                {% else %}
+                    <div class="alert alert-warning text-center">Yorum yapmak için <a href="{{ url_for('login') }}">giriş yapmalısınız.</a></div>
+                {% endif %}
+
+                {% for comment in article.comments %}
+                    {% if not comment.parent_id %}
+                        <div class="d-flex mb-4">
+                            <div class="bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center me-3" style="width: 40px; height: 40px; flex-shrink: 0;">
+                                {{ comment.author.username[0]|upper }}
+                            </div>
+
+                            <div class="w-100">
+                                <div class="bg-white p-3 rounded shadow-sm border">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <div>
+                                            <strong class="text-dark">{{ comment.author.username }}</strong>
+                                            <small class="text-muted ms-2">{{ comment.date.strftime('%d.%m.%Y %H:%M') }}</small>
+                                        </div>
+
+                                        {% if session.get('user_id') and (session['user_id'] == comment.user_id or session['user_id'] == article.author_id or session['role'] in ['Admin', 'Moderator']) %}
+                                            <a href="{{ url_for('delete_comment', id=comment.id) }}" class="text-danger" title="Yorumu Sil" onclick="return confirm('Bu yorumu silmek istediğinize emin misiniz?');">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                    <p class="mb-1 text-secondary">{{ comment.content }}</p>
+
+                                    {% if session['user_id'] %}
+                                    <div class="text-end">
+                                        <a href="#" class="text-decoration-none small text-primary" onclick="toggleReplyForm('reply-form-{{ comment.id }}'); return false;">
+                                            <i class="fas fa-reply"></i> Cevapla
+                                        </a>
+                                    </div>
+                                    {% endif %}
+                                </div>
+
+                                <div id="reply-form-{{ comment.id }}" class="mt-3 ms-3" style="display: none;">
+                                    <form action="{{ url_for('add_comment', article_id=article.id) }}" method="POST">
+                                        <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                                        <div class="d-flex">
+                                            <input type="text" name="content" class="form-control form-control-sm me-2" placeholder="{{ comment.author.username }} kişisine yanıt ver..." required style="color: #333 !important;">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Gönder</button>
+                                        </div>
+                                    </form>
+                                </div>
+
+                                {% for reply in comment.replies %}
+                                    <div class="d-flex mt-3 ms-5">
+                                        <div class="bg-light text-secondary border rounded-circle d-flex justify-content-center align-items-center me-3" style="width: 30px; height: 30px; flex-shrink: 0; font-size: 0.8rem;">
+                                            {{ reply.author.username[0]|upper }}
+                                        </div>
+                                        <div class="w-100">
+                                            <div class="bg-light p-2 rounded border">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <strong class="small text-dark">{{ reply.author.username }}</strong>
+                                                        <small class="text-muted ms-2" style="font-size: 0.7rem;">{{ reply.date.strftime('%d.%m %H:%M') }}</small>
+                                                    </div>
+
+                                                    {% if session.get('user_id') and (session['user_id'] == reply.user_id or session['user_id'] == article.author_id or session['role'] in ['Admin', 'Moderator']) %}
+                                                        <a href="{{ url_for('delete_comment', id=reply.id) }}" class="text-danger small ms-2" title="Sil" onclick="return confirm('Silinsin mi?');">
+                                                            <i class="fas fa-trash-alt"></i>
+                                                        </a>
+                                                    {% endif %}
+                                                </div>
+                                                <p class="mb-0 small text-secondary">{{ reply.content }}</p>
+
+                                                {% if session['user_id'] %}
+                                                <div class="text-end">
+                                                    <a href="#" class="text-decoration-none" style="font-size: 0.75rem;" onclick="toggleReplyForm('reply-form-{{ reply.id }}'); return false;">
+                                                        <i class="fas fa-reply"></i> Cevapla
+                                                    </a>
+                                                </div>
+                                                {% endif %}
+                                            </div>
+
+                                            <div id="reply-form-{{ reply.id }}" class="mt-2" style="display: none;">
+                                                <form action="{{ url_for('add_comment', article_id=article.id) }}" method="POST">
+                                                    <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                                                    <div class="d-flex">
+                                                        <input type="text" name="content" class="form-control form-control-sm me-2" placeholder="@{{ reply.author.username }} yanıtla..." required style="color: #333 !important;">
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary">Yolla</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+
+                            </div>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <p class="text-center text-muted">Henüz yorum yapılmamış. İlk yorumu sen yap!</p>
+                {% endfor %}
+            </div>
+
+            <div class="card-footer bg-light border-0 p-4 text-center">
+                <a href="{{ url_for('index') }}" class="btn btn-primary px-5 rounded-pill shadow-sm">Anasayfaya Dön</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleReplyForm(id) {
+        var form = document.getElementById(id);
+        if (form.style.display === "none") {
+            form.style.display = "block";
+        } else {
+            form.style.display = "none";
+        }
+    }
+</script>
+{% endblock %}
